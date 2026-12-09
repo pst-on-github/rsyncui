@@ -1,0 +1,98 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:RsyncUi.ViewModels"
+        x:Class="RsyncUi.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="rsync UI"
+        Icon="/Assets/icon.png"
+        Width="900" Height="720" MinWidth="720" MinHeight="520">
+
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" Margin="16" RowSpacing="12">
+
+    <!-- Paths and filter -->
+    <Grid Grid.Row="0" ColumnDefinitions="110,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto"
+          ColumnSpacing="8" RowSpacing="8">
+
+      <TextBlock Grid.Row="0" Grid.Column="0" Text="Source" VerticalAlignment="Center" />
+      <ComboBox  Grid.Row="0" Grid.Column="1" IsEditable="True" HorizontalAlignment="Stretch"
+                 Text="{Binding Source, Mode=TwoWay}" ItemsSource="{Binding SourceHistory}" PlaceholderText="/Volumes/Share/Folder" />
+      <Button    Grid.Row="0" Grid.Column="2" Content="Browse…" Click="BrowseSource_Click" />
+
+      <TextBlock Grid.Row="1" Grid.Column="0" Text="Destination" VerticalAlignment="Center" />
+      <ComboBox  Grid.Row="1" Grid.Column="1" IsEditable="True" HorizontalAlignment="Stretch"
+                 Text="{Binding Destination, Mode=TwoWay}" ItemsSource="{Binding DestinationHistory}" PlaceholderText="~/Desktop/Target" />
+      <Button    Grid.Row="1" Grid.Column="2" Content="Browse…" Click="BrowseDestination_Click" />
+
+      <TextBlock Grid.Row="2" Grid.Column="0" Text="Only names" VerticalAlignment="Center" />
+      <ComboBox  Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" IsEditable="True" HorizontalAlignment="Stretch"
+                 Text="{Binding Filter, Mode=TwoWay}" ItemsSource="{Binding FilterHistory}"
+                 PlaceholderText="e.g. [A-La-l]*   (several patterns: *.jpg;*.jpeg  - empty = everything)" />
+
+      <TextBlock Grid.Row="3" Grid.Column="0" Text="rsync" VerticalAlignment="Center" />
+      <TextBox   Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding RsyncPath}" />
+    </Grid>
+
+    <!-- Options -->
+    <StackPanel Grid.Row="1" Spacing="6">
+      <WrapPanel>
+        <CheckBox Content="Include subfolders" IsChecked="{Binding IncludeSubfolders}" Margin="0,0,16,0" />
+        <CheckBox Content="Skip .DS_Store and ._ files" IsChecked="{Binding SkipMacMetadata}" Margin="0,0,16,0" />
+        <CheckBox Content="Only newer files (don't overwrite newer ones)" IsChecked="{Binding OnlyNewer}" Margin="0,0,16,0" />
+        <CheckBox Content="Compare by size only (ignore times)" IsChecked="{Binding SizeOnly}" Margin="0,0,16,0" />
+        <CheckBox Content="Mirror (delete extras in destination)" IsChecked="{Binding Mirror}" />
+      </WrapPanel>
+      <TextBlock IsVisible="{Binding Mirror}" Foreground="OrangeRed" TextWrapping="Wrap"
+                 Text="Mirror deletes files in the destination that do not exist in the source. Run Preview first." />
+    </StackPanel>
+
+    <!-- Command preview -->
+    <Border Grid.Row="2" Padding="8" CornerRadius="4" BorderThickness="1"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <SelectableTextBlock Text="{Binding CommandPreview}" TextWrapping="Wrap"
+                           FontFamily="Menlo,Consolas,monospace" FontSize="12" />
+    </Border>
+
+    <!-- Buttons -->
+    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+      <Button Content="Preview (dry run)" Command="{Binding PreviewCommand}" />
+      <Button Content="Sync" Classes="accent" Command="{Binding SyncCommand}" />
+      <Button Content="Cancel" Command="{Binding CancelCommand}" />
+    </StackPanel>
+
+    <!-- Log with search and error navigation -->
+    <Grid Grid.Row="4" RowDefinitions="Auto,*" RowSpacing="6">
+      <DockPanel Grid.Row="0" LastChildFill="False">
+        <TextBox x:Name="SearchBox" DockPanel.Dock="Left" Width="240" Watermark="Search log (⌘F)"
+                 KeyDown="SearchBox_KeyDown" TextChanged="SearchBox_TextChanged" />
+        <Button DockPanel.Dock="Left" Content="▲" Margin="6,0,0,0" Click="PreviousMatch_Click"
+                ToolTip.Tip="Previous match (Shift+Enter)" />
+        <Button DockPanel.Dock="Left" Content="▼" Margin="4,0,0,0" Click="NextMatch_Click"
+                ToolTip.Tip="Next match (Enter)" />
+        <TextBlock x:Name="SearchStatus" DockPanel.Dock="Left" Margin="8,0,0,0" VerticalAlignment="Center" />
+
+        <Button DockPanel.Dock="Right" Content="End" Margin="8,0,0,0" Click="FollowLog_Click"
+                ToolTip.Tip="Jump to the end and follow new output" />
+        <Button x:Name="NextErrorButton" DockPanel.Dock="Right" Content="Next error ▼" Margin="4,0,0,0"
+                Click="NextError_Click" IsEnabled="False" />
+        <Button x:Name="PreviousErrorButton" DockPanel.Dock="Right" Content="▲ Previous error" Margin="8,0,0,0"
+                Click="PreviousError_Click" IsEnabled="False" />
+        <TextBlock x:Name="ErrorStatus" DockPanel.Dock="Right" VerticalAlignment="Center" Text="No errors" />
+      </DockPanel>
+
+      <TextBox Grid.Row="1" x:Name="LogBox" Text="{Binding Log, Mode=OneWay}"
+               IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+               IsInactiveSelectionHighlightEnabled="True" VerticalContentAlignment="Top"
+               ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
+               FontFamily="Menlo,Consolas,monospace" FontSize="12" />
+    </Grid>
+
+    <!-- Progress -->
+    <StackPanel Grid.Row="5" Spacing="4">
+      <TextBlock Text="{Binding OverallText}" FontWeight="SemiBold" IsVisible="{Binding HasOverall}" />
+      <ProgressBar Minimum="0" Maximum="100" Height="10" Value="{Binding OverallValue}"
+                   IsIndeterminate="{Binding IsScanning}" IsVisible="{Binding HasOverall}" />
+      <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressValue}" IsVisible="{Binding IsRunning}" />
+      <TextBlock Text="{Binding ProgressText}" FontFamily="Menlo,Consolas,monospace" FontSize="12" />
+    </StackPanel>
+  </Grid>
+</Window>
