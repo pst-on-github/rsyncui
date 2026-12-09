@@ -33,7 +33,7 @@ tools/bump-version.sh patch    # bug fixes        0.1.0 -> 0.1.1
 tools/bump-version.sh minor    # new features     0.1.0 -> 0.2.0
 tools/bump-version.sh major    # breaking changes 0.1.0 -> 1.0.0
 tools/make-app.sh --install    # rebuild the app with the new version
-git commit -am "Release X.Y.Z" && git tag -a vX.Y.Z -m "rsync UI X.Y.Z"
+git commit -am "chore(release): X.Y.Z" && git tag -a vX.Y.Z -m "rsync UI X.Y.Z"
 ```
 
 ## macOS permissions
